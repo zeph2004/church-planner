@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  /* ALPS & Adventist Identity Color Tokens */
+  --color-alps-ming: #007F98;
+  --color-alps-denim: #003B5C;
+  --color-alps-tint: #E6F2F5;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F7F9FA;
+  --color-alps-border: #D9E2E6;
+  --color-ink-primary: #1A2429;
+  --color-ink-secondary: #52606D;
+  --color-alert-amber: #D86018;
+
+  /* Typography */
+  --font-sans: "Noto Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: "Noto Serif", ui-serif, Georgia, Cambria, "Times New Roman", serif;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: var(--color-ink-primary);
+    background-color: var(--color-surface-muted);
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background-color: #ffffff !important;
+    color: #1a2429 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-before: page;
+    page-break-before: always;
+  }
+}
