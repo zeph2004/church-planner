@@ -1,19 +1,30 @@
 import { useState } from 'react';
 import {
   Calendar,
+  CheckCircle2,
   Edit3,
   FileSpreadsheet,
   FileText,
   Layers,
   Plus,
   RotateCcw,
+  Send,
   Trash2,
   User,
   Wallet,
 } from 'lucide-react';
 import { CHURCH_GOALS } from '../../data/strategicPlanData.js';
 import { formatTZS } from '../../utils/formatters.js';
+import {
+  loadSubmissionReceipt,
+  saveSubmissionReceipt,
+} from '../../utils/storage.js';
+import {
+  formatSubmissionTimestamp,
+  submitPlanToChurch,
+} from '../../utils/submitPlan.js';
 import ConfirmModal from '../ui/ConfirmModal.jsx';
+import SubmitPlanModal from '../ui/SubmitPlanModal.jsx';
 
 export default function PlanDashboard({
   plan,
@@ -29,6 +40,13 @@ export default function PlanDashboard({
   const [activityToDelete, setActivityToDelete] = useState(null);
   const [showResetModal, setShowResetModal] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
+  const [submissionReceipt, setSubmissionReceipt] = useState(() =>
+    loadSubmissionReceipt()
+  );
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState('confirm');
+  const [latestReceipt, setLatestReceipt] = useState(null);
+  const [submitError, setSubmitError] = useState('');
 
   const activities = plan.activities || [];
   const grandTotal = activities.reduce(
@@ -66,8 +84,81 @@ export default function PlanDashboard({
     }
   }
 
+  function handleOpenSubmitModal() {
+    if (activities.length === 0) return;
+    setSubmitError('');
+    setSubmitStatus('confirm');
+    setSubmitModalOpen(true);
+  }
+
+  async function handleConfirmSubmit() {
+    setSubmitStatus('loading');
+    setSubmitError('');
+
+    try {
+      const result = await submitPlanToChurch(plan, resolvedDepartmentName);
+      saveSubmissionReceipt({
+        lastRefId: result.refId,
+        lastSubmittedAt: result.submittedAt,
+      });
+      setSubmissionReceipt({
+        lastRefId: result.refId,
+        lastSubmittedAt: result.submittedAt,
+      });
+      setLatestReceipt(result);
+      setSubmitStatus('success');
+    } catch (err) {
+      setSubmitError(
+        err?.message ||
+          'Imeshindikana kutuma mpango wako. Tafadhali kagua mtandao wako na ujaribu tena.'
+      );
+      setSubmitStatus('error');
+    }
+  }
+
   return (
     <div className="space-y-6">
+      {/* Persisted Submission Confirmation Banner */}
+      {submissionReceipt.lastRefId && (
+        <section
+          role="status"
+          className="rounded-lg border border-alps-ming/30 bg-alps-tint p-4 sm:p-5"
+        >
+          <div className="flex items-start gap-3">
+            <CheckCircle2
+              className="mt-0.5 h-5 w-5 shrink-0 text-alps-ming"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="font-serif text-sm font-bold text-alps-denim">
+                Mpango huu tayari umewasilishwa Kanisani
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+                Namba ya Kumbukumbu (Ref ID):{' '}
+                <strong className="font-semibold text-alps-denim">
+                  {submissionReceipt.lastRefId}
+                </strong>
+                {submissionReceipt.lastSubmittedAt && (
+                  <>
+                    {' '}
+                    &middot; Tarehe:{' '}
+                    <strong className="font-semibold text-ink-primary">
+                      {formatSubmissionTimestamp(
+                        submissionReceipt.lastSubmittedAt
+                      )}
+                    </strong>
+                  </>
+                )}
+              </p>
+              <p className="mt-1 text-xs text-ink-secondary">
+                Bado unaweza kubofya &ldquo;Pakua PDF&rdquo; au &ldquo;Pakua
+                Excel (.xlsx)&rdquo; hapa chini kwa kumbukumbu zako binafsi.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Department Header Card */}
       <section className="rounded-lg border border-alps-border bg-surface p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -274,10 +365,19 @@ export default function PlanDashboard({
         </div>
       )}
 
-      {/* Export & Reset Action Bar */}
+      {/* Submission, Export & Reset Action Bar */}
       <section className="rounded-lg border border-alps-border bg-surface p-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2.5 sm:flex-row">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+            <button
+              type="button"
+              onClick={handleOpenSubmitModal}
+              disabled={activities.length === 0}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-alps-ming px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-alps-denim focus:outline-none focus:ring-2 focus:ring-alps-ming focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              Wasilisha Mpango Kanisani
+            </button>
             <button
               type="button"
               onClick={handlePdfClick}
@@ -312,6 +412,27 @@ export default function PlanDashboard({
           </div>
         )}
       </section>
+
+      {/* Live Church Submission Modal */}
+      <SubmitPlanModal
+        isOpen={submitModalOpen}
+        status={submitStatus}
+        departmentName={resolvedDepartmentName}
+        year={plan.departmentInfo.year || '2027'}
+        totalActivities={activities.length}
+        grandTotal={grandTotal}
+        receipt={latestReceipt}
+        errorMessage={submitError}
+        onConfirm={handleConfirmSubmit}
+        onRetry={handleConfirmSubmit}
+        onClose={() => {
+          if (submitStatus !== 'loading') {
+            setSubmitModalOpen(false);
+          }
+        }}
+        onDownloadPdf={handlePdfClick}
+        onDownloadExcel={handleExcelClick}
+      />
 
       {/* Delete Single Activity Confirmation Modal */}
       <ConfirmModal

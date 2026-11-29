@@ -1,4 +1,6 @@
 export const STORAGE_KEY = 'ushindi_strategic_plan_v1';
+export const LAST_SUBMITTED_AT_KEY = 'lastSubmittedAt';
+export const LAST_REF_ID_KEY = 'lastRefId';
 
 export function createInitialPlanState() {
   return {
@@ -124,9 +126,40 @@ export function clearPlanDraft() {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return false;
     window.localStorage.removeItem(STORAGE_KEY);
+    window.localStorage.removeItem(LAST_SUBMITTED_AT_KEY);
+    window.localStorage.removeItem(LAST_REF_ID_KEY);
     return true;
   } catch {
     return false;
+  }
+}
+
+export function saveSubmissionReceipt({ lastRefId, lastSubmittedAt }) {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return false;
+    if (lastRefId) {
+      window.localStorage.setItem(LAST_REF_ID_KEY, String(lastRefId));
+    }
+    if (lastSubmittedAt) {
+      window.localStorage.setItem(LAST_SUBMITTED_AT_KEY, String(lastSubmittedAt));
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function loadSubmissionReceipt() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return { lastRefId: '', lastSubmittedAt: '' };
+    }
+    return {
+      lastRefId: window.localStorage.getItem(LAST_REF_ID_KEY) || '',
+      lastSubmittedAt: window.localStorage.getItem(LAST_SUBMITTED_AT_KEY) || '',
+    };
+  } catch {
+    return { lastRefId: '', lastSubmittedAt: '' };
   }
 }
 
