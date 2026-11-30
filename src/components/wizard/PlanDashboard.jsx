@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import {
   Calendar,
+  Check,
   CheckCircle2,
+  Copy,
   Edit3,
   FileSpreadsheet,
   FileText,
+  History,
   Layers,
   Plus,
   RotateCcw,
@@ -14,7 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { CHURCH_GOALS } from '../../data/strategicPlanData.js';
-import { formatTZS } from '../../utils/formatters.js';
+import { copyTextToClipboard, formatTZS } from '../../utils/formatters.js';
 import {
   loadSubmissionReceipt,
   saveSubmissionReceipt,
@@ -29,6 +32,8 @@ import SubmitPlanModal from '../ui/SubmitPlanModal.jsx';
 export default function PlanDashboard({
   plan,
   resolvedDepartmentName,
+  submissionReceipt: externalReceipt,
+  onSubmissionReceiptChange,
   onEditDepartment,
   onAddActivity,
   onEditActivity,
@@ -36,17 +41,21 @@ export default function PlanDashboard({
   onResetAll,
   onDownloadPdf,
   onDownloadExcel,
+  onOpenRecovery,
 }) {
   const [activityToDelete, setActivityToDelete] = useState(null);
   const [showResetModal, setShowResetModal] = useState(false);
   const [exportNotice, setExportNotice] = useState('');
-  const [submissionReceipt, setSubmissionReceipt] = useState(() =>
+  const [localReceipt, setLocalReceipt] = useState(() =>
     loadSubmissionReceipt()
   );
+  const [copiedBannerRef, setCopiedBannerRef] = useState(false);
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [submitStatus, setSubmitStatus] = useState('confirm');
   const [latestReceipt, setLatestReceipt] = useState(null);
   const [submitError, setSubmitError] = useState('');
+
+  const submissionReceipt = externalReceipt || localReceipt;
 
   const activities = plan.activities || [];
   const grandTotal = activities.reduce(
@@ -97,14 +106,13 @@ export default function PlanDashboard({
 
     try {
       const result = await submitPlanToChurch(plan, resolvedDepartmentName);
-      saveSubmissionReceipt({
+      const nextReceipt = {
         lastRefId: result.refId,
         lastSubmittedAt: result.submittedAt,
-      });
-      setSubmissionReceipt({
-        lastRefId: result.refId,
-        lastSubmittedAt: result.submittedAt,
-      });
+      };
+      saveSubmissionReceipt(nextReceipt);
+      setLocalReceipt(nextReceipt);
+      onSubmissionReceiptChange?.(nextReceipt);
       setLatestReceipt(result);
       setSubmitStatus('success');
     } catch (err) {
@@ -116,45 +124,79 @@ export default function PlanDashboard({
     }
   }
 
+  async function handleCopyBannerRefId() {
+    if (!submissionReceipt.lastRefId) return;
+    const ok = await copyTextToClipboard(submissionReceipt.lastRefId);
+    if (ok) {
+      setCopiedBannerRef(true);
+      setTimeout(() => setCopiedBannerRef(false), 2500);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {/* Persisted Submission Confirmation Banner */}
       {submissionReceipt.lastRefId && (
         <section
           role="status"
-          className="rounded-lg border border-alps-ming/30 bg-alps-tint p-4 sm:p-5"
+          className="rounded-lg border border-alps-ming/35 border-l-4 border-l-alps-ming bg-alps-tint p-4 sm:p-5"
         >
-          <div className="flex items-start gap-3">
-            <CheckCircle2
-              className="mt-0.5 h-5 w-5 shrink-0 text-alps-ming"
-              aria-hidden="true"
-            />
-            <div className="min-w-0 flex-1">
-              <p className="font-serif text-sm font-bold text-alps-denim">
-                Mpango huu tayari umewasilishwa Kanisani
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                Namba ya Kumbukumbu (Ref ID):{' '}
-                <strong className="font-semibold text-alps-denim">
-                  {submissionReceipt.lastRefId}
-                </strong>
-                {submissionReceipt.lastSubmittedAt && (
-                  <>
-                    {' '}
-                    &middot; Tarehe:{' '}
-                    <strong className="font-semibold text-ink-primary">
-                      {formatSubmissionTimestamp(
-                        submissionReceipt.lastSubmittedAt
-                      )}
-                    </strong>
-                  </>
-                )}
-              </p>
-              <p className="mt-1 text-xs text-ink-secondary">
-                Bado unaweza kubofya &ldquo;Pakua PDF&rdquo; au &ldquo;Pakua
-                Excel (.xlsx)&rdquo; hapa chini kwa kumbukumbu zako binafsi.
-              </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              <CheckCircle2
+                className="mt-0.5 h-5 w-5 shrink-0 text-alps-ming"
+                aria-hidden="true"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="font-serif text-sm font-bold text-alps-denim">
+                  Mpango huu tayari umewasilishwa Kanisani
+                </p>
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="text-xs font-medium text-ink-secondary">
+                    Namba ya Kumbukumbu (Ref ID):
+                  </span>
+                  <span className="font-serif text-base font-bold tracking-wider text-alps-denim">
+                    {submissionReceipt.lastRefId}
+                  </span>
+                  {submissionReceipt.lastSubmittedAt && (
+                    <span className="text-xs text-ink-secondary">
+                      &middot; Tarehe:{' '}
+                      <strong className="font-semibold text-ink-primary">
+                        {formatSubmissionTimestamp(
+                          submissionReceipt.lastSubmittedAt
+                        )}
+                      </strong>
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-xs font-medium text-alps-denim">
+                  Tunza namba hii ili uweze kupakua tena PDF au Excel yako muda
+                  wowote.
+                </p>
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={handleCopyBannerRefId}
+              className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                copiedBannerRef
+                  ? 'border-alps-ming bg-alps-ming text-white'
+                  : 'border-alps-ming bg-surface text-alps-denim hover:bg-surface-muted'
+              }`}
+            >
+              {copiedBannerRef ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Imenakiliwa!
+                </>
+              ) : (
+                <>
+                  <Copy className="h-4 w-4 text-alps-ming" aria-hidden="true" />
+                  Nakili Ref ID
+                </>
+              )}
+            </button>
           </div>
         </section>
       )}
@@ -396,14 +438,26 @@ export default function PlanDashboard({
             </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowResetModal(true)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-alert-amber/40 bg-surface px-4 py-2.5 text-sm font-semibold text-alert-amber transition-colors hover:bg-alert-amber/10"
-          >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
-            Anza Upya
-          </button>
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+            {onOpenRecovery && (
+              <button
+                type="button"
+                onClick={onOpenRecovery}
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-alps-border bg-surface px-4 py-2.5 text-xs font-semibold text-alps-denim transition-colors hover:border-alps-ming hover:bg-alps-tint"
+              >
+                <History className="h-4 w-4 text-alps-ming" aria-hidden="true" />
+                Rejesha / Pakua Tena Mpango (Ref ID)
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowResetModal(true)}
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-alert-amber/40 bg-surface px-4 py-2.5 text-sm font-semibold text-alert-amber transition-colors hover:bg-alert-amber/10"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Anza Upya
+            </button>
+          </div>
         </div>
 
         {exportNotice && (

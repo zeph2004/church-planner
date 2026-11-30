@@ -58,19 +58,80 @@ var SHEET_CONFIG = {
       'Jumla (TZS)',
     ],
   },
+  BACKUP_JSON: {
+    name: '_Kumbukumbu_JSON',
+    headers: ['Ref ID', 'Tarehe', 'Payload JSON'],
+  },
 };
 
 var HEADER_BG_COLOR = '#003B5C'; // ALPS Denim
 var HEADER_TEXT_COLOR = '#FFFFFF';
 
 /**
- * Health check endpoint (GET) for verifying deployment URL in a browser.
+ * Lookup endpoint (GET) for retrieving a previously submitted plan by Ref ID.
+ * Searches _Kumbukumbu_JSON from the bottom up (most recent first).
  */
-function doGet() {
-  return createJsonResponse({
-    status: 'ok',
-    service: 'Ushindi SDA Church Strategic Plan Receiver',
-  });
+function doGet(e) {
+  try {
+    var rawRefId =
+      e && e.parameter && e.parameter.refId ? String(e.parameter.refId) : '';
+    var targetRefId = rawRefId.trim().toUpperCase();
+
+    if (!targetRefId) {
+      return createJsonResponse({
+        status: 'not_found',
+        message: 'Namba ya kumbukumbu (Ref ID) haikupatikana.',
+      });
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var backupSheet = ss.getSheetByName(SHEET_CONFIG.BACKUP_JSON.name);
+
+    if (!backupSheet) {
+      return createJsonResponse({
+        status: 'not_found',
+        message: 'Namba ya kumbukumbu (Ref ID) haikupatikana.',
+      });
+    }
+
+    var lastRow = backupSheet.getLastRow();
+    if (lastRow <= 1) {
+      return createJsonResponse({
+        status: 'not_found',
+        message: 'Namba ya kumbukumbu (Ref ID) haikupatikana.',
+      });
+    }
+
+    var rows = backupSheet.getRange(2, 1, lastRow - 1, 3).getValues();
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var rowRefId = String(rows[i][0] || '')
+        .trim()
+        .toUpperCase();
+      if (rowRefId === targetRefId) {
+        var payloadJson = String(rows[i][2] || '').trim();
+        if (!payloadJson) {
+          break;
+        }
+        return createJsonResponse({
+          status: 'success',
+          data: JSON.parse(payloadJson),
+        });
+      }
+    }
+
+    return createJsonResponse({
+      status: 'not_found',
+      message: 'Namba ya kumbukumbu (Ref ID) haikupatikana.',
+    });
+  } catch (err) {
+    return createJsonResponse({
+      status: 'error',
+      message:
+        err && err.message
+          ? err.message
+          : 'Hitilafu imetokea wakati wa kutafuta kumbukumbu ya mpango.',
+    });
+  }
 }
 
 /**
@@ -98,6 +159,7 @@ function doPost(e) {
 
     var year = String(department.year || new Date().getFullYear());
     var refId = payload.refId ? String(payload.refId).trim() : generateFallbackRefId(year);
+    payload.refId = refId;
     var deptName = String(department.name || 'Idara Isiyotajwa').trim();
     var responsibilities = String(department.responsibilities || '').trim();
     var preparedBy = String(department.preparedBy || '').trim();
@@ -121,7 +183,7 @@ function doPost(e) {
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // 1. Ensure all 3 tabs exist with formatted headers
+    // 1. Ensure all 4 tabs exist with formatted headers
     var summarySheet = getOrCreateSheet(
       ss,
       SHEET_CONFIG.SUMMARY.name,
@@ -136,6 +198,11 @@ function doPost(e) {
       ss,
       SHEET_CONFIG.BUDGET.name,
       SHEET_CONFIG.BUDGET.headers
+    );
+    var backupSheet = getOrCreateSheet(
+      ss,
+      SHEET_CONFIG.BACKUP_JSON.name,
+      SHEET_CONFIG.BACKUP_JSON.headers
     );
 
     // 2. Append row to "Muhtasari wa Idara"
@@ -226,6 +293,13 @@ function doPost(e) {
         .getRange(budgetStartRow, 6, budgetRows.length, 3)
         .setNumberFormat('#,##0');
     }
+
+    // 4. Append full JSON backup row to "_Kumbukumbu_JSON"
+    backupSheet.appendRow([
+      refId,
+      new Date().toISOString(),
+      JSON.stringify(payload),
+    ]);
 
     SpreadsheetApp.flush();
 

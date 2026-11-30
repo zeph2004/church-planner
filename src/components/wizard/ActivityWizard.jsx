@@ -31,6 +31,8 @@ export default function ActivityWizard({
   initialActivity,
   departmentName,
   isEditing = false,
+  savedActivitiesCount = 0,
+  editingActivityIndex = null,
   canReturnToDashboard = false,
   onSaveActivity,
   onCancel,
@@ -254,18 +256,27 @@ export default function ActivityWizard({
   }
 
   const progressPercent = Math.round((step / 6) * 100);
+  const currentActivityBadge = isEditing
+    ? `Unahariri Shughuli #${editingActivityIndex || 1}`
+    : savedActivitiesCount > 0
+      ? `Shughuli ya #${savedActivitiesCount + 1} • Zimehifadhiwa: ${savedActivitiesCount}`
+      : 'Shughuli ya #1';
 
   return (
     <div className="space-y-5">
       {/* Top Progress Bar Card */}
       <div className="rounded-lg border border-alps-border bg-surface p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-bold tracking-wider text-alps-ming uppercase">
-              Hatua {step} kati ya 6
-              {isEditing ? ' · Kuhariri Shughuli' : ''}
-            </p>
-            <h2 className="mt-1 font-serif text-lg font-bold text-alps-denim sm:text-xl">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-bold tracking-wider text-alps-ming uppercase">
+                Hatua {step} kati ya 6
+              </p>
+              <span className="inline-flex items-center rounded border border-alps-ming/30 bg-alps-tint px-2.5 py-0.5 text-xs font-semibold text-alps-denim">
+                {currentActivityBadge}
+              </span>
+            </div>
+            <h2 className="mt-1.5 font-serif text-lg font-bold text-alps-denim sm:text-xl">
               {STEP_TITLES[step]}
             </h2>
           </div>
@@ -849,33 +860,42 @@ export default function ActivityWizard({
         )}
 
         {/* Step Navigation Footer */}
-        <div className="mt-8 flex flex-col-reverse gap-3 border-t border-alps-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <button
-            type="button"
-            onClick={handleBack}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-alps-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-muted sm:w-auto"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Rudi
-          </button>
+        <div className="mt-8 border-t border-alps-border pt-5">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-alps-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-muted sm:w-auto"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Rudi
+            </button>
 
-          <button
-            type="button"
-            onClick={handleNext}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-alps-ming px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-alps-denim focus:outline-none focus:ring-2 focus:ring-alps-ming focus:ring-offset-2 sm:w-auto"
-          >
-            {step === 6 ? (
-              <>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                Hifadhi Shughuli
-              </>
-            ) : (
-              <>
-                Hifadhi na Endelea
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </>
-            )}
-          </button>
+            <button
+              type="button"
+              onClick={handleNext}
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-alps-ming px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-alps-denim focus:outline-none focus:ring-2 focus:ring-alps-ming focus:ring-offset-2 sm:w-auto"
+            >
+              {step === 6 ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Hifadhi Shughuli
+                </>
+              ) : (
+                <>
+                  Hifadhi na Endelea
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </div>
+
+          {step === 6 && (
+            <p className="mt-2.5 text-center text-xs text-ink-secondary sm:text-right">
+              Ukibonyeza Hifadhi, utaweza kuongeza shughuli nyingine au
+              kukamilisha na kuwasilisha mpango.
+            </p>
+          )}
         </div>
       </section>
     </div>

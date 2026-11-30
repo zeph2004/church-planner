@@ -1,6 +1,12 @@
+import { History } from 'lucide-react';
 import SdaSymbol from './SdaSymbol.jsx';
 
-export default function AppShell({ children, year = '2027', savedNotice = false }) {
+export default function AppShell({
+  children,
+  year = '2027',
+  savedNotice = false,
+  onOpenRecovery,
+}) {
   return (
     <div className="min-h-screen overflow-x-hidden bg-surface-muted text-ink-primary print:hidden">
       {/* Mobile & Tablet (< lg): Solid ALPS Ming Top Header Bar */}
@@ -24,9 +30,28 @@ export default function AppShell({ children, year = '2027', savedNotice = false 
       <div className="lg:grid lg:min-h-screen lg:grid-cols-7">
         {/* Columns 1–6: Scrollable Main Workspace */}
         <div className="flex min-h-[calc(100vh-4.25rem)] flex-col lg:col-span-6 lg:min-h-screen">
+          {/* Mobile & Tablet Secondary Action Strip */}
+          {onOpenRecovery && (
+            <div className="border-b border-alps-border bg-surface px-4 py-2 sm:px-6 lg:hidden">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-medium text-ink-secondary">
+                  {savedNotice ? 'Imehifadhiwa kiotomatiki' : `Mwaka ${year}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenRecovery}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded border border-alps-border bg-surface-muted px-2.5 py-1 text-xs font-semibold text-alps-denim transition-colors hover:border-alps-ming hover:bg-alps-tint"
+                >
+                  <History className="h-3.5 w-3.5 text-alps-ming" aria-hidden="true" />
+                  Rejesha / Pakua Tena Mpango (Ref ID)
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Desktop Formal Church Masthead */}
           <header className="hidden border-b border-alps-border bg-surface lg:block">
-            <div className="mx-auto flex max-w-5xl items-center justify-between px-8 py-5 xl:px-12">
+            <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-8 py-5 xl:px-12">
               <div>
                 <p className="text-xs font-semibold tracking-wider text-alps-ming uppercase">
                   Kanisa la Waadventista wa Sabato Ushindi
@@ -40,6 +65,16 @@ export default function AppShell({ children, year = '2027', savedNotice = false 
                   <span className="text-xs font-medium text-ink-secondary">
                     Imehifadhiwa kiotomatiki
                   </span>
+                )}
+                {onOpenRecovery && (
+                  <button
+                    type="button"
+                    onClick={onOpenRecovery}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-alps-border bg-surface px-3 py-1.5 text-xs font-semibold text-alps-denim transition-colors hover:border-alps-ming hover:bg-alps-tint"
+                  >
+                    <History className="h-3.5 w-3.5 text-alps-ming" aria-hidden="true" />
+                    Rejesha / Pakua Tena Mpango (Ref ID)
+                  </button>
                 )}
                 <span className="inline-flex items-center rounded border border-alps-border bg-alps-tint px-3 py-1 text-xs font-semibold text-alps-denim">
                   Mwaka {year}

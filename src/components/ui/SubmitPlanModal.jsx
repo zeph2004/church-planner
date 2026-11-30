@@ -1,13 +1,16 @@
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   FileSpreadsheet,
   FileText,
   Loader2,
   Send,
   X,
 } from 'lucide-react';
-import { formatTZS } from '../../utils/formatters.js';
+import { copyTextToClipboard, formatTZS } from '../../utils/formatters.js';
 import { formatSubmissionTimestamp } from '../../utils/submitPlan.js';
 
 export default function SubmitPlanModal({
@@ -25,7 +28,24 @@ export default function SubmitPlanModal({
   onDownloadPdf,
   onDownloadExcel,
 }) {
+  const [copiedRef, setCopiedRef] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setCopiedRef(false);
+    }
+  }, [isOpen, receipt?.refId]);
+
   if (!isOpen) return null;
+
+  async function handleCopyRefId() {
+    if (!receipt?.refId) return;
+    const ok = await copyTextToClipboard(receipt.refId);
+    if (ok) {
+      setCopiedRef(true);
+      setTimeout(() => setCopiedRef(false), 2500);
+    }
+  }
 
   const isLoading = status === 'loading';
   const formattedTime =
@@ -174,27 +194,54 @@ export default function SubmitPlanModal({
               </button>
             </div>
 
-            <div className="mt-5 rounded-md border border-alps-ming/30 bg-alps-tint p-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mt-5 rounded-md border border-alps-ming/35 bg-alps-tint p-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
                     Namba ya Kumbukumbu (Ref ID)
                   </p>
-                  <p className="mt-0.5 font-serif text-xl font-bold tracking-wide text-alps-denim">
+                  <p className="mt-1 font-serif text-2xl font-bold tracking-wider text-alps-denim">
                     {receipt?.refId}
                   </p>
+                  {formattedTime && (
+                    <p className="mt-1 text-xs text-ink-secondary">
+                      Tarehe na Muda:{' '}
+                      <span className="font-medium text-ink-primary">
+                        {formattedTime}
+                      </span>
+                    </p>
+                  )}
                 </div>
-                {formattedTime && (
-                  <div className="sm:text-right">
-                    <p className="text-xs font-semibold tracking-wide text-ink-secondary uppercase">
-                      Tarehe na Muda
-                    </p>
-                    <p className="mt-0.5 text-sm font-medium text-ink-primary">
-                      {formattedTime}
-                    </p>
-                  </div>
+
+                {receipt?.refId && (
+                  <button
+                    type="button"
+                    onClick={handleCopyRefId}
+                    className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      copiedRef
+                        ? 'border-alps-ming bg-alps-ming text-white'
+                        : 'border-alps-ming bg-surface text-alps-denim hover:bg-surface-muted'
+                    }`}
+                  >
+                    {copiedRef ? (
+                      <>
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                        Imenakiliwa!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4 text-alps-ming" aria-hidden="true" />
+                        Nakili Ref ID
+                      </>
+                    )}
+                  </button>
                 )}
               </div>
+
+              <p className="mt-3 border-t border-alps-ming/20 pt-2.5 text-xs leading-relaxed font-medium text-alps-denim">
+                Tunza namba hii ili uweze kupakua tena PDF au Excel yako muda
+                wowote.
+              </p>
             </div>
 
             <p className="mt-4 text-xs leading-relaxed text-ink-secondary">

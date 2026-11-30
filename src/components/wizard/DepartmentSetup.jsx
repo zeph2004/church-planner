@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { ArrowRight, Building2, Check, ChevronDown } from 'lucide-react';
+import {
+  ArrowRight,
+  Building2,
+  Check,
+  ChevronDown,
+  History,
+  Info,
+} from 'lucide-react';
 import { CHURCH_DEPARTMENTS } from '../../data/strategicPlanData.js';
 
 const OTHER_DEPT_OPTION = 'Idara Nyingine (Taja)';
@@ -10,6 +17,7 @@ export default function DepartmentSetup({
   isEditing = false,
   onSave,
   onCancel,
+  onOpenRecovery,
 }) {
   const [form, setForm] = useState({
     name: initialInfo?.name || '',
@@ -240,33 +248,65 @@ export default function DepartmentSetup({
           </div>
         </div>
 
+        {/* Multi-Activity Loop Info Callout */}
+        <div
+          role="note"
+          className="flex items-start gap-3 rounded-md border border-alps-border border-l-4 border-l-alps-ming bg-alps-tint px-4 py-3.5"
+        >
+          <Info
+            className="mt-0.5 h-4 w-4 shrink-0 text-alps-ming"
+            aria-hidden="true"
+          />
+          <p className="text-xs leading-relaxed text-alps-denim sm:text-sm">
+            <strong className="font-semibold">Kumbuka:</strong> Utajaza shughuli
+            moja baada ya nyingine. Ukimaliza na kuhifadhi shughuli ya kwanza,
+            mfumo utakuruhusu kuongeza shughuli nyingine nyingi kadri ya mipango
+            ya idara yako.
+          </p>
+        </div>
+
         {/* Actions */}
-        <div className="flex flex-col-reverse gap-3 border-t border-alps-border pt-5 sm:flex-row sm:items-center sm:justify-end">
-          {isEditing && onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="min-h-[44px] w-full rounded-md border border-alps-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-muted sm:w-auto"
-            >
-              Ghairi
-            </button>
-          )}
-          <button
-            type="submit"
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-alps-ming px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-alps-denim focus:outline-none focus:ring-2 focus:ring-alps-ming focus:ring-offset-2 sm:w-auto"
-          >
-            {isEditing ? (
-              <>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                Hifadhi Taarifa za Idara
-              </>
-            ) : (
-              <>
-                Anza Kuandaa Mpango
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </>
+        <div className="flex flex-col-reverse gap-3 border-t border-alps-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            {onOpenRecovery && (
+              <button
+                type="button"
+                onClick={onOpenRecovery}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-alps-border bg-surface px-4 py-2.5 text-xs font-semibold text-alps-denim transition-colors hover:border-alps-ming hover:bg-alps-tint sm:w-auto"
+              >
+                <History className="h-4 w-4 text-alps-ming" aria-hidden="true" />
+                Rejesha / Pakua Tena Mpango (Ref ID)
+              </button>
             )}
-          </button>
+          </div>
+
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+            {isEditing && onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="min-h-[44px] w-full rounded-md border border-alps-border bg-surface px-5 py-2.5 text-sm font-semibold text-ink-primary transition-colors hover:bg-surface-muted sm:w-auto"
+              >
+                Ghairi
+              </button>
+            )}
+            <button
+              type="submit"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-alps-ming px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-alps-denim focus:outline-none focus:ring-2 focus:ring-alps-ming focus:ring-offset-2 sm:w-auto"
+            >
+              {isEditing ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Hifadhi Taarifa za Idara
+                </>
+              ) : (
+                <>
+                  Anza Kuandaa Mpango
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </section>
